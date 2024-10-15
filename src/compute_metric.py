@@ -52,12 +52,10 @@ if __name__ == "__main__":
             items_test = test_df[test_df.item_name == item]
             
             other_highest_value = items_train.sort_values(by='value', ascending=False).iloc[0]['value']
-            # test_item = items_test.sort_values(by='value_pred', ascending=False).iloc[0]
             test_item = items_test.sort_values(by='value', ascending=False).iloc[0]
 
             other_highest_values.append(other_highest_value)
             test_values_pred.append(test_item['value_pred'] * (test_item['bidding_pred']=='YES'))
-            # test_values_pred.append(test_item['value_pred'])
             test_values_label.append(test_item['value'])
             test_biddings_label.append(test_item['bidding']=='YES')
             
@@ -79,5 +77,5 @@ if __name__ == "__main__":
         
     pd.set_option('display.max_rows', None)
     pd.set_option('display.max_columns', None)
-    pd.set_option('display.expand_frame_repr', False)  # 防止换行显示
+    pd.set_option('display.expand_frame_repr', False) 
     print(results, '\n\n')
