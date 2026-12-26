@@ -1,0 +1,20 @@
+=== Tier 1: Preliminary Valuation Noise Simulation (Table 2) ===
+[Run Date] 2026-12-25 18:50:37 CST
+Random seed set to: 2024
+==================================================
+[Env]  None
+[Setting]  Namespace(M=500, N=20, B=50.0, lambda_upper_bound=1.0, sigma=0.0, seed=2024)
+==================================================
+[utility] 0.4385
+Random seed set to: 2024
+==================================================
+[Env]  None
+[Setting]  Namespace(M=500, N=20, B=50.0, lambda_upper_bound=1.0, sigma=0.01, seed=2024)
+==================================================
+[utility] 0.3964
+Random seed set to: 2024
+==================================================
+[Env]  None
+[Setting]  Namespace(M=500, N=20, B=50.0, lambda_upper_bound=1.0, sigma=0.1, seed=2024)
+==================================================
+[utility] -0.6659

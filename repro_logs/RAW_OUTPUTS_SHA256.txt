@@ -1,0 +1,8 @@
+a42dc3207693c2a4780e877fedf7578d10c55b40a11a74aa266ee91a44e62553  test-LaMP-Val-mistral-wR-wG-icl-baseline.csv
+915e02278ee73badaefa3130fdb3888117387a243e908ee3be73cef9ea4fefc8  test-LaMP-Val-mistral-wR-wG-icl-baseline.json
+3ea78197b085d9f7a711e0202a95401c9605550674632bad3a5cd730f37653c8  test-LaMP-Val-mistral-wR-wG.csv
+4093b320eceab0f74fefece282220c1b155b6318a4f2c9b62906525ac8e4c942  test-LaMP-Val-mistral-wR-wG.json
+1d930cdc195ad51a92eae147418c0827cdbf6a7ac0edaf08448389caeb5f5f73  test-LaMP-Val-mistral-wR-woG.csv
+30ff6ab3a8cfac8e356a1d2b5fe19a2cf062d502b71de17a8f93dcca425618ee  test-LaMP-Val-mistral-wR-woG.json
+2d1881074e677ce06384dde43e4c55a45bd4b271a44f80bd386a2b582133ce16  test-LaMP-Val-mistral-woR-wG.csv
+fc933125663a763ae86fd768dde51cc6e071b72fded5667449337a08b4c4fc49  test-LaMP-Val-mistral-woR-wG.json

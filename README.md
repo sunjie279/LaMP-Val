@@ -1,25 +1,17 @@
 # LaMP-Val: Large Language Models Empower Personalized Valuation in Auction
 
-This repository contains the implementation for **LaMP-Val**, a framework that integrates Large Language Models to incorporate personalized semantic preferences into users' valuation processes in auction scenarios.
+This repository contains the official implementation and reproducibility logs for **LaMP-Val** (EMNLP 2025 Findings), a framework that integrates Large Language Models to incorporate personalized semantic preferences into users' valuation processes in auction scenarios.
 
 ## Overview
 
-LaMP-Val addresses a critical gap in auction research by focusing on personalized valuation rather than just bidding strategies. Our theoretical and empirical analysis demonstrates that valuation errors can significantly impact overall utility - with 1% valuation errors resulting in approximately 10% utility losses.
+LaMP-Val addresses a critical gap in auction research by focusing on personalized valuation rather than bidding strategies alone. Our theoretical and empirical analysis demonstrates that valuation errors significantly impact overall utility — Gaussian valuation noise with \(\sigma = 0.01\) (1% of the value range) results in a 9.6% (approximately 10%) utility loss.
 
 ### Key Features
 
-- **Personalized Valuation**: Captures individual user preferences from semantic descriptions
-- **LLM Integration**: Leverages fine-tuned language models for nuanced preference modeling
-- **Novel Evaluation Metrics**: Introduces Personalized Utility (PU) and Personalized Value (PV) metrics
-- **Comprehensive Framework**: End-to-end system from data processing to auction simulation
-
-## Architecture
-
-LaMP-Val consists of three main components:
-
-1. **Data Component**: Constructs a novel dataset for LLM fine-tuning in personalized valuation modeling
-2. **Learning Component**: Implements diversity templates to enhance LLMs' capacity for modeling fine-grained personal valuation patterns
-3. **Evaluation Component**: Establishes a closed-loop system where LLM-generated valuations interact with bidding strategies and auction mechanisms
+- **Personalized Valuation**: Captures individual user preferences from unstructured textual descriptions and reviews
+- **LLM Integration**: Leverages LoRA fine-tuned open-source LLMs for local, privacy-preserving preference modeling
+- **Novel Evaluation Metrics**: Introduces Personalized Utility (PU) and Personalized Value (PV)
+- **End-to-End Pipeline**: Covers valuation noise simulation, LoRA fine-tuning, inference, and closed-loop Vickrey auction evaluation
 
 ## Installation
 
@@ -29,40 +21,68 @@ cd LaMP-Val
 pip install -r requirements.txt
 ```
 
+## Dataset
+
+Constructed from desensitized Epinions shopping reviews with LLM-driven rationale augmentation and consistency verification:
+- **923** unique item types
+- **23,065** total instances
+- Approximate **6:1:3** split: **13,479** train (`data/train.json`), **2,071** validation (`data/valid.json`), **7,515** test (`data/test.json`)
+- **30** diverse instruction templates (`data/instructions.json`)
+
 ## Usage
 
-### Quick Start
+### End-to-End Reproduction Script
 
 ```bash
-bash script.sh
+BASE_MODEL_PATH=/path/to/Mistral-7B-Instruct-v0.2 bash script.sh
 ```
 
-### Dataset Construction
+### Step-by-Step Commands
 
-The framework uses the Epinions dataset as the primary data source and applies LLM-driven augmentation to create a comprehensive valuation dataset with:
-- 923 unique item types
-- 23,065 individual instances
-- Train/validation/test split ratio of 6:1:3
+1. **Preliminary Valuation Noise Simulation (Table 2)**:
+```bash
+for sigma in 0.0 0.01 0.1; do
+  python -u src/noise_value.py --M 500 --N 20 --B 50 --lambda_upper_bound 1 --sigma ${sigma} --seed 2024
+done
+```
 
-### Model Training
+2. **LoRA Fine-Tuning (Table 6 Hyperparameters)**:
+```bash
+python -u src/finetune_lora.py \
+  --base_model_path /path/to/Mistral-7B-Instruct-v0.2 \
+  --data_dir data \
+  --lora_save_dir outputs/lora-mistral-wR-wG \
+  --seed 2025 --batch_size 64 --micro_batch_size 8 --num_epochs 2 \
+  --learning_rate 1e-4 --cutoff_len 730 --eval_step 105 \
+  --reason --guide_sign
+```
 
-LaMP-Val supports multiple base models:
-- LLaMA-3-8B-Instruct
-- Mistral-7B-Instruct
-- Custom fine-tuned models
+3. **Inference (Fine-Tuned Zero-Shot or Baseline 1-Shot ICL)**:
+```bash
+# Fine-tuned LaMP-Val (zero-shot)
+python -u src/inference_lora.py \
+  --base_model mistral \
+  --base_model_path /path/to/Mistral-7B-Instruct-v0.2 \
+  --lora_path outputs/lora-mistral-wR-wG \
+  --reason --guide_sign \
+  --data_dir data --output_dir outputs/preds
 
-The training process uses supervised fine-tuning with diversity instruction templates to enhance model robustness.
+# Baseline (1-shot ICL)
+python -u src/inference_lora.py \
+  --base_model mistral \
+  --base_model_path /path/to/Mistral-7B-Instruct-v0.2 \
+  --icl --reason --guide_sign \
+  --data_dir data --output_dir outputs/preds
+```
 
-### Evaluation
+4. **Evaluation (Traditional Metrics + Personalized Auction Profit)**:
+```bash
+python -u src/compute_metric.py \
+  --data_dir data --csv_dir outputs/preds \
+  --Budget 100000 --item_num 900 --lambda_upper_bound 0.2
+```
 
-The framework includes:
-- **Individual Pacing Algorithm** for strategic bidding under budget constraints
-- **Vickrey Auction Mechanism** for fair auction simulation
-- **Novel Metrics**: Personalized Utility (PU) and Personalized Value (PV)
-
-## Results
-
-LaMP-Val demonstrates superior performance compared to baseline methods:
+## Paper Results (Table 1)
 
 | Model | PU ↑ | PV ↑ | Weighted F1 ↑ | MAE ↓ | RMSLE ↓ |
 |-------|------|------|---------------|-------|---------|
@@ -72,45 +92,41 @@ LaMP-Val demonstrates superior performance compared to baseline methods:
 | GPT-4 | 896 | 79488 | 0.8784 | 2203 | 1.7756 |
 | **LaMP-Val** | **5872** | **102004** | **0.9084** | **536** | **0.4818** |
 
-## Key Contributions
+## Reproducibility Logs (`repro_logs/`)
 
-1. **Novel Problem Formulation**: First systematic approach to text-based personalized valuation in auctions
-2. **Comprehensive Dataset**: Addresses value-price paradox, preference distribution skewness, and rationale absence
-3. **Innovative Metrics**: Introduces PU and PV for personalized auction evaluation
-4. **Strong Empirical Results**: Significant improvements in both valuation accuracy and profit generation
+> **Note**: The logs in [`repro_logs/`](repro_logs/) are **re-reproduced** on local NVIDIA H20 GPUs (`torch 2.10`, `transformers 5.5.3`, `peft 0.18.1`, `Mistral-7B-Instruct-v0.2`, `fp16=True`, `mean_resizing=False`, `max_length=730`, `padding="max_length"`) using this repository's code and dataset. Each row is labeled by its executed CLI flags (`--reason`, `--guide_sign`); minor numerical variations relative to the paper tables reflect hardware/framework versions, decoding stochasticity (`temperature=0.02`), and max-value tie ordering in auction evaluation. Closed-source API baselines (`GPT-3.5`, `GPT-4`) can be evaluated separately via `src/baseline_api.py` with user-supplied OpenAI API credentials.
 
-## Privacy Considerations
+| Setting | Source | PU (`100K, 900`) ↑ | PV (`100K, 900`) ↑ | Weighted F1 ↑ | MAE ↓ | RMSLE ↓ |
+|---------|--------|-------------------:|-------------------:|--------------:|------:|--------:|
+| Table 2 Noise Sim (`σ=0 / 0.01 / 0.1`) | Paper / Re-Reproduced | `0.4385 / 0.3964 / -0.6659` | — | — | — | Exact match |
+| Mistral (1-shot ICL) | Re-Reproduced | `151` | `82593` | `0.6612` | `2579.69` | `2.5394` |
+| **LaMP-Val (`--reason --guide_sign`)** | **Re-Reproduced** | **`6310`** | **`99676`** | **`0.8820`** | **`549.34`** | **`0.4870`** |
+| LaMP-Val (`--guide_sign`, w/o R) | Re-Reproduced | `6100` | `100275` | `0.9072` | `544.74` | `0.4804` |
+| LaMP-Val (`--reason`, w/o G) | Re-Reproduced | `6225` | `104260` | `0.8800` | `527.66` | `0.4568` |
 
-LaMP-Val prioritizes privacy by:
-- Supporting local deployment of open-source models
-- Implementing data desensitization processes
-- Avoiding dependency on cloud-based APIs for sensitive auction data
+Verify all re-reproduced metrics directly from the included prediction CSVs in 2 seconds:
 
-## Limitations and Future Work
+```bash
+python src/compute_metric.py --data_dir data --csv_dir repro_logs/eval_csvs --Budget 100000 --item_num 900
+```
 
-- Extension to broader open-source auction mechanisms
-- Development of more qualified semantic-rich datasets
-- Integration of adversarial training for robustness against prompt injection attacks
+See [`repro_logs/README.md`](repro_logs/README.md) for sanitized training/evaluation logs, full budget/item sweeps (`100K/1M × 600/900`), and SHA256 checksums (`repro_logs/SHA256SUMS.txt`).
 
 ## Citation
 
 ```bibtex
-@article{sun2025lamp,
+@inproceedings{sun2025lamp,
   title={LaMP-Val: Large Language Models Empower Personalized Valuation in Auction},
-  author={Sun, Jie and Zhang, Tianyu and Jiang, Houcheng and Huang, Kexin and others},
-  journal={Findings of The 2025 Conference on Empirical Methods in Natural Language Processing},
+  author={Sun, Jie and Zhang, Tianyu and Jiang, Houcheng and Huang, Kexin and Shu, Xiang and Zhu, Zhibo and Ma, Lintao and Lu, Xingyu and Zhou, Jun and Wu, Junkang and Luo, Chi and Zhang, An and Wu, Jiancan and Wang, Xiang},
+  booktitle={Findings of the Association for Computational Linguistics: EMNLP 2025},
   year={2025}
 }
 ```
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
 This research is supported by the National Natural Science Foundation of China (92270114, 62302321).
-
-## Contact
-
-For questions and issues, please contact the corresponding authors or open an issue in this repository.
